@@ -1,0 +1,22 @@
+{
+  "name": "kyapta",
+  "private": true,
+  "description": "Kyapta Solutions — multi-tenant, offline-first retail and wholesale commerce platform",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "pnpm --filter @kyapta/db migrate",
+    "db:seed": "pnpm --filter @kyapta/db seed"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3"
+  }
+}

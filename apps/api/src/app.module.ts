@@ -1,0 +1,36 @@
+import { type DynamicModule, Global, Module } from "@nestjs/common";
+import { createDb, createPool } from "@kyapta/db";
+import { CONFIG, DB, POOL, type Config } from "./config.js";
+import { TenancyModule } from "./tenancy/tenancy.module.js";
+import { AuthModule } from "./auth/auth.module.js";
+import { BranchesController } from "./branches/branches.controller.js";
+import { AuditController } from "./audit/audit.controller.js";
+import { HealthController } from "./health/health.controller.js";
+
+@Global()
+@Module({})
+class CoreModule {
+  static forConfig(config: Config): DynamicModule {
+    const pool = createPool(config.DATABASE_URL);
+    return {
+      module: CoreModule,
+      providers: [
+        { provide: CONFIG, useValue: config },
+        { provide: POOL, useValue: pool },
+        { provide: DB, useValue: createDb(pool) },
+      ],
+      exports: [CONFIG, POOL, DB],
+    };
+  }
+}
+
+@Module({})
+export class AppModule {
+  static forConfig(config: Config): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [CoreModule.forConfig(config), TenancyModule, AuthModule],
+      controllers: [HealthController, BranchesController, AuditController],
+    };
+  }
+}

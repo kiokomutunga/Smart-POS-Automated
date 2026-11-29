@@ -1,0 +1,150 @@
+import {
+  bigint,
+  bigserial,
+  boolean,
+  char,
+  customType,
+  inet,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/**
+ * Typed mirror of migrations/*.sql. The SQL files are the source of truth
+ * (they carry RLS policies, triggers and grants that Drizzle cannot express);
+ * this file gives the API typed queries over the same tables.
+ */
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+
+export const tenants = pgTable("tenants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull(),
+  name: text("name").notNull(),
+  kraPin: text("kra_pin"),
+  vatRegistered: boolean("vat_registered").notNull().default(false),
+  currency: char("currency", { length: 3 }).notNull().default("KES"),
+  pricesIncludeTax: boolean("prices_include_tax").notNull().default(true),
+  status: text("status").notNull().default("TRIAL"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const branches = pgTable("branches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  code: text("code").notNull(),
+  name: text("name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  fullName: text("full_name").notNull(),
+  passwordHash: text("password_hash"),
+  pinHash: text("pin_hash"),
+  status: text("status").notNull().default("ACTIVE"),
+  failedLogins: integer("failed_logins").notNull().default(0),
+  lockedUntil: ts("locked_until"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const permissions = pgTable("permissions", {
+  code: text("code").primaryKey(),
+  description: text("description").notNull(),
+});
+
+export const roles = pgTable("roles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  name: text("name").notNull(),
+  isSystem: boolean("is_system").notNull().default(false),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const rolePermissions = pgTable(
+  "role_permissions",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    roleId: uuid("role_id").notNull(),
+    permissionCode: text("permission_code").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.roleId, t.permissionCode] })],
+);
+
+export const userRoles = pgTable("user_roles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  roleId: uuid("role_id").notNull(),
+  branchId: uuid("branch_id"),
+});
+
+export const sessions = pgTable("sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  tokenHash: bytea("token_hash").notNull(),
+  kind: text("kind").notNull(),
+  deviceId: text("device_id"),
+  ip: inet("ip"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  expiresAt: ts("expires_at").notNull(),
+  revokedAt: ts("revoked_at"),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: uuid("tenant_id").notNull(),
+  seq: bigint("seq", { mode: "number" }).notNull(),
+  occurredAt: ts("occurred_at").notNull(),
+  userId: uuid("user_id"),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id"),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  reason: text("reason"),
+  deviceId: text("device_id"),
+  ip: inet("ip"),
+  prevHash: bytea("prev_hash"),
+  hash: bytea("hash").notNull(),
+});
+
+export const documentSequences = pgTable(
+  "document_sequences",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    scope: text("scope").notNull(),
+    docType: text("doc_type").notNull(),
+    prefix: text("prefix").notNull(),
+    nextValue: bigint("next_value", { mode: "number" }).notNull().default(1),
+    pad: integer("pad").notNull().default(6),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.scope, t.docType] })],
+);
+
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    key: text("key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    statusCode: integer("status_code"),
+    response: jsonb("response"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    completedAt: ts("completed_at"),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.key] })],
+);
