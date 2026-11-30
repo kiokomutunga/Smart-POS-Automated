@@ -5,7 +5,9 @@
   "description": "Kyapta tenant-scoped REST API (NestJS)",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsc -p tsconfig.build.json && pnpm run /^watch:/",
+    "watch:compile": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "watch:server": "node --watch dist/main.js",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -27,7 +29,6 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.19.0",
     "@types/pg": "^8.23.1",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"
   }

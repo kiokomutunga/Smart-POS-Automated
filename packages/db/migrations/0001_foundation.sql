@@ -251,9 +251,7 @@ begin
   end loop;
 end $$;
 
--- ---------------------------------------------------------------------------
--- Grants for the application role
--- ---------------------------------------------------------------------------
+
 grant select, update on tenants to kyapta_app;
 grant select, insert, update, delete on branches, users, roles, role_permissions, user_roles,
   sessions, document_sequences, idempotency_keys to kyapta_app;
