@@ -10,8 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function createPool(connectionString: string, max = 10): pg.Pool {
   const pool = new pg.Pool({ connectionString, max });
-  // An idle connection can be closed by the server (restart, failover, admin).
-  // Without a listener that would crash the process; the pool simply reconnects.
+ 
   pool.on("error", (err) => {
     if ((err as { code?: string }).code !== "57P01") console.warn(`[db] idle client error: ${err.message}`);
   });
