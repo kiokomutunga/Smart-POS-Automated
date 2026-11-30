@@ -2,13 +2,6 @@ import { loadEnv, requireEnv } from "./env.js";
 import { ensureDatabase, migrate, resetDatabase } from "./migrate.js";
 import { DEMO, seed } from "./seed.js";
 
-/**
- * Database commands, the same on Windows, macOS and Linux:
- *   pnpm db:setup    create the database if needed, migrate, add the demo business
- *   pnpm db:migrate  apply new migrations only
- *   pnpm db:seed     add the demo business
- *   pnpm db:reset    wipe the development database and set it up again
- */
 async function main(command: string | undefined) {
   const envFile = loadEnv();
   const url = requireEnv("DATABASE_ADMIN_URL");
