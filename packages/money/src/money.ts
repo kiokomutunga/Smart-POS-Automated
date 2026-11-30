@@ -1,8 +1,4 @@
-/**
- * Money is always an integer number of cents (KES 1,250.50 === 125050).
- * Never use floating point for money. All division goes through roundDiv,
- * which works on bigint and rounds half away from zero.
- */
+
 export type Cents = number;
 
 /** Tax rates are stored in basis points: 1600 = 16%. */

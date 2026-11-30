@@ -1,13 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-/**
- * Load the repository's .env file into process.env, on any operating system,
- * without shell tricks. Searches from the current folder upwards and stops at
- * the repository root (the folder with pnpm-workspace.yaml). Variables that are
- * already set win over the file, so CI and hosting settings are never overridden.
- * Returns the path it loaded, or null if there was no .env file.
- */
+
 export function loadEnv(start: string = process.cwd()): string | null {
   let dir = start;
   for (;;) {

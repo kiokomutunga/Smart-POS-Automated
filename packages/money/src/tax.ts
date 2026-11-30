@@ -1,11 +1,6 @@
 import { allocate, assertCents, assertQty, roundDiv, sum, MoneyError } from "./money.js";
 import type { Cents, QtyMilli, RateBp } from "./money.js";
 
-/**
- * Tax categories from the spec (section 3). Rates are looked up from the dated
- * tax_rates table at sale time and passed in here; this library never hard-codes
- * a rate, so a Finance Act change needs no code change.
- */
 export type TaxCategory = "STANDARD" | "ZERO_RATED" | "EXEMPT" | "NON_VAT";
 
 export interface LineInput {
