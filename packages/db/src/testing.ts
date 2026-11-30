@@ -1,8 +1,7 @@
 import { randomBytes } from "node:crypto";
 import pg from "pg";
 import { migrate } from "./migrate.js";
-
-const DEFAULT_ADMIN = "postgres://kyapta_admin:kyapta_admin@localhost:5432/kyapta";
+import { loadEnv, requireEnv } from "./env.js";
 
 export interface TestDatabase {
   adminUrl: string;
@@ -26,7 +25,8 @@ function withDatabase(url: string, db: string, user?: { name: string; password: 
  * admin URL plus an app-role URL (subject to RLS). Used by integration tests.
  */
 export async function createTestDatabase(): Promise<TestDatabase> {
-  const base = process.env.DATABASE_ADMIN_URL ?? DEFAULT_ADMIN;
+  loadEnv();
+  const base = requireEnv("DATABASE_ADMIN_URL");
   const name = `kyapta_test_${randomBytes(4).toString("hex")}`;
   const admin = new pg.Client({ connectionString: base });
   await admin.connect();

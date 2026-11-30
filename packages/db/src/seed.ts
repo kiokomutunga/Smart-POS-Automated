@@ -1,22 +1,31 @@
+import pg from "pg";
 import { provisionTenant } from "./provision.js";
 
-/** Local development data: one demo shop you can log in to. */
-async function main() {
-  const url = process.env.DATABASE_ADMIN_URL;
-  if (!url) throw new Error("DATABASE_ADMIN_URL is not set");
-  const r = await provisionTenant(url, {
-    slug: "demo-duka",
+export const DEMO = {
+  businessCode: "demo-duka",
+  email: "owner@demo-duka.test",
+  password: "change-me-please",
+  pin: "1234",
+};
+
+/** Local development data: one demo shop you can sign in to. Safe to run twice. */
+export async function seed(adminUrl: string, log: (msg: string) => void = console.log): Promise<void> {
+  const client = new pg.Client({ connectionString: adminUrl });
+  await client.connect();
+  const exists = await client
+    .query("select 1 from tenants where slug = $1", [DEMO.businessCode])
+    .finally(() => client.end());
+  if (exists.rowCount) {
+    log(`demo business "${DEMO.businessCode}" already exists, nothing to do`);
+    return;
+  }
+  await provisionTenant(adminUrl, {
+    slug: DEMO.businessCode,
     name: "Demo Duka Ltd",
     kraPin: "P051234567X",
     vatRegistered: true,
     branch: { code: "HQ", name: "Nairobi CBD" },
-    owner: { fullName: "Demo Owner", email: "owner@demo-duka.test", password: "change-me-please", pin: "1234" },
+    owner: { fullName: "Demo Owner", email: DEMO.email, password: DEMO.password, pin: DEMO.pin },
   });
-  console.log("Seeded tenant demo-duka", r);
-  console.log("Log in with business code demo-duka, owner@demo-duka.test / change-me-please");
+  log(`created demo business "${DEMO.businessCode}"`);
 }
-
-main().catch((err) => {
-  console.error(err.message);
-  process.exit(1);
-});

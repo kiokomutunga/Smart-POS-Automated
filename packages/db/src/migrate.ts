@@ -5,11 +5,49 @@ import pg from "pg";
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 
+function databaseName(url: string): string {
+  const name = decodeURIComponent(new URL(url).pathname.replace(/^\//, ""));
+  if (!/^[a-z_][a-z0-9_]*$/i.test(name)) throw new Error(`Unsupported database name "${name}"`);
+  return name;
+}
+
+/** Create the database named in the URL if it does not exist yet. Returns true if it was created. */
+export async function ensureDatabase(adminUrl: string): Promise<boolean> {
+  const name = databaseName(adminUrl);
+  const maintenance = new URL(adminUrl);
+  maintenance.pathname = "/postgres";
+  const client = new pg.Client({ connectionString: maintenance.toString() });
+  await client.connect();
+  try {
+    const exists = await client.query("select 1 from pg_database where datname = $1", [name]);
+    if (exists.rowCount) return false;
+    await client.query(`create database "${name}"`);
+    return true;
+  } finally {
+    await client.end();
+  }
+}
+
+/** Drop and recreate the database named in the URL. Development only. */
+export async function resetDatabase(adminUrl: string): Promise<void> {
+  const name = databaseName(adminUrl);
+  const maintenance = new URL(adminUrl);
+  maintenance.pathname = "/postgres";
+  const client = new pg.Client({ connectionString: maintenance.toString() });
+  await client.connect();
+  try {
+    await client.query(`drop database if exists "${name}" with (force)`);
+    await client.query(`create database "${name}"`);
+  } finally {
+    await client.end();
+  }
+}
+
 /**
  * Applies migrations/*.sql in name order, each in its own transaction, and
  * records them in schema_migrations. Runs with the admin (table-owner) role.
  */
-export async function migrate(adminUrl: string, log = console.log): Promise<string[]> {
+export async function migrate(adminUrl: string, log: (msg: string) => void = console.log): Promise<string[]> {
   const client = new pg.Client({ connectionString: adminUrl });
   await client.connect();
   const applied: string[] = [];
@@ -40,16 +78,4 @@ export async function migrate(adminUrl: string, log = console.log): Promise<stri
     await client.end();
   }
   return applied;
-}
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const url = process.env.DATABASE_ADMIN_URL;
-  if (!url) {
-    console.error("DATABASE_ADMIN_URL is not set");
-    process.exit(1);
-  }
-  migrate(url).catch((err) => {
-    console.error(err.message);
-    process.exit(1);
-  });
 }
