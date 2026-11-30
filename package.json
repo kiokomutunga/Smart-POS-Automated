@@ -7,16 +7,17 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "turbo run build",
-    "dev": "turbo run dev",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
-    "db:up": "docker compose up -d postgres",
-    "db:migrate": "pnpm --filter @kyapta/db migrate",
-    "db:seed": "pnpm --filter @kyapta/db seed"
+    "dev": "pnpm --filter @kyapta/money --filter @kyapta/db build && pnpm --parallel --filter @kyapta/api --filter @kyapta/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm --filter @kyapta/money --filter @kyapta/db build && pnpm -r typecheck",
+    "test": "pnpm --filter @kyapta/money --filter @kyapta/db build && pnpm -r test",
+    "db:setup": "pnpm --filter @kyapta/money --filter @kyapta/db build && node packages/db/dist/cli.js setup",
+    "db:migrate": "pnpm --filter @kyapta/money --filter @kyapta/db build && node packages/db/dist/cli.js migrate",
+    "db:seed": "pnpm --filter @kyapta/money --filter @kyapta/db build && node packages/db/dist/cli.js seed",
+    "db:reset": "pnpm --filter @kyapta/money --filter @kyapta/db build && node packages/db/dist/cli.js reset",
+    "db:docker": "docker compose up -d postgres"
   },
   "devDependencies": {
-    "turbo": "^2.11.13",
     "typescript": "^5.9.3"
   }
 }

@@ -19,10 +19,10 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "migrate": "tsx src/cli.ts migrate",
-    "seed": "tsx src/cli.ts seed",
-    "setup": "tsx src/cli.ts setup",
-    "reset": "tsx src/cli.ts reset",
+    "migrate": "node dist/cli.js migrate",
+    "seed": "node dist/cli.js seed",
+    "setup": "node dist/cli.js setup",
+    "reset": "node dist/cli.js reset",
     "test": "vitest run"
   },
   "dependencies": {
@@ -33,7 +33,6 @@
   "devDependencies": {
     "@types/node": "^22.19.0",
     "@types/pg": "^8.23.1",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"
   }
