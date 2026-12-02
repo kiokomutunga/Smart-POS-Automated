@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { api, ApiError, type AuditRow, type Branch, type Me } from "@/lib/api";
+import { api, type AuditRow, type Branch } from "@/lib/api";
+import { useMe } from "@/components/app-shell";
 
 export default function Dashboard() {
-  const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
+  const { me, can } = useMe();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [audit, setAudit] = useState<AuditRow[] | null>(null);
   const [chain, setChain] = useState<{ checked: number; brokenAt: number | null } | null>(null);
@@ -17,18 +16,15 @@ export default function Dashboard() {
 
   const load = useCallback(async () => {
     try {
-      const who = await api<Me>("/auth/me");
-      setMe(who);
       setBranches(await api<Branch[]>("/branches"));
-      if (who.permissions.includes("audit.view")) {
+      if (can("audit.view")) {
         setAudit(await api<AuditRow[]>("/audit-logs?limit=10"));
         setChain(await api("/audit-logs/verify"));
       }
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) router.replace("/login");
-      else setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(err instanceof Error ? err.message : "Something went wrong");
     }
-  }, [router]);
+  }, [can]);
 
   useEffect(() => {
     void load();
@@ -42,7 +38,7 @@ export default function Dashboard() {
     setError(null);
     setNotice(null);
     try {
-      const b = await api<Branch & { replayed: boolean }>("/branches", {
+      const b = await api<Branch>("/branches", {
         method: "POST",
         idempotencyKey: pendingKey,
         body: JSON.stringify({
@@ -61,47 +57,23 @@ export default function Dashboard() {
     }
   }
 
-  async function logout() {
-    await api("/auth/logout", { method: "POST" }).catch(() => undefined);
-    router.replace("/login");
-  }
-
-  if (!me) {
-    return <main style={{ padding: 32 }} className="muted">{error ?? "Loading…"}</main>;
-  }
-
-  const canManage = me.permissions.includes("branches.manage");
-
   return (
-    <main style={{ maxWidth: 1080, margin: "0 auto", padding: "24px 24px 64px" }} className="stack">
-      <header className="row" style={{ justifyContent: "space-between" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/kyapta-logo.png" alt="Kyapta Solutions" style={{ height: 52 }} />
-        <div className="row">
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontWeight: 600 }}>{me.user.fullName}</div>
-            <div className="muted">{me.roles.map((r) => r.name).join(", ")}</div>
-          </div>
-          <button className="secondary" onClick={logout}>Sign out</button>
-        </div>
-      </header>
-
-      <section className="card row" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+    <div className="stack">
+      <div className="page-head">
         <div>
-          <h1 style={{ fontSize: 24 }}>{me.tenant.name}</h1>
-          <div className="muted">
+          <h1>Dashboard</h1>
+          <p className="muted">
             Business code <code>{me.tenant.slug}</code>
             {me.tenant.kraPin && <> · KRA PIN <code>{me.tenant.kraPin}</code></>}
             {me.tenant.vatRegistered && <> · VAT registered</>}
-          </div>
+          </p>
         </div>
-        <span className="pill">{me.tenant.status}</span>
-      </section>
+      </div>
 
       {error && <div className="alert error" role="alert">{error}</div>}
       {notice && <div className="alert ok">{notice}</div>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)", gap: 16 }}>
+      <div className="grid-2">
         <section className="card stack">
           <h3>Branches</h3>
           <table>
@@ -116,8 +88,8 @@ export default function Dashboard() {
               ))}
             </tbody>
           </table>
-          {canManage && (
-            <form className="row" onSubmit={addBranch} style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
+          {can("branches.manage") && (
+            <form className="row wrap" onSubmit={addBranch} style={{ alignItems: "flex-end" }}>
               <label style={{ width: 110 }}>Code<input name="code" placeholder="WL" required pattern="[A-Za-z0-9]{2,8}" /></label>
               <label style={{ flex: 1, minWidth: 180 }}>Name<input name="name" placeholder="Westlands" required minLength={2} /></label>
               <button type="submit" disabled={busy}>{busy ? "Saving…" : "Add branch"}</button>
@@ -127,7 +99,7 @@ export default function Dashboard() {
 
         <section className="card stack">
           <h3>Your permissions</h3>
-          <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+          <div className="row wrap" style={{ gap: 6 }}>
             {me.permissions.map((p) => <span key={p} className="pill">{p}</span>)}
           </div>
         </section>
@@ -136,11 +108,11 @@ export default function Dashboard() {
       {audit && (
         <section className="card stack">
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <h3>Audit log</h3>
+            <h3>Recent activity</h3>
             {chain && (
-              <span className={`alert ${chain.brokenAt === null ? "ok" : "error"}`} style={{ padding: "4px 10px" }}>
+              <span className={`pill ${chain.brokenAt === null ? "good" : "bad"}`}>
                 {chain.brokenAt === null
-                  ? `Hash chain intact · ${chain.checked} entries verified`
+                  ? `Audit trail intact · ${chain.checked} entries verified`
                   : `Tampering detected at entry ${chain.brokenAt}`}
               </span>
             )}
@@ -160,6 +132,6 @@ export default function Dashboard() {
           </table>
         </section>
       )}
-    </main>
+    </div>
   );
 }

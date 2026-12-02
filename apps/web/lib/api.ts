@@ -46,3 +46,36 @@ export interface AuditRow {
   entityType: string;
   entityId: string | null;
 }
+
+
+export interface StaffMember {
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  status: "ACTIVE" | "DISABLED";
+  hasPin: boolean;
+  canSignInToBackOffice: boolean;
+  locked: boolean;
+  role: { id: string; name: string } | null;
+  branch: { id: string; code: string; name: string } | null;
+  createdAt: string;
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  isSystem: boolean;
+  permissions: string[];
+  assignable: boolean;
+}
+
+/** Turns an API validation error into { field: message } for showing under form fields. */
+export function fieldErrors(err: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (err instanceof ApiError) {
+    const issues = (err.body as { issues?: { path: string; message: string }[] } | null)?.issues ?? [];
+    for (const i of issues) out[i.path || "form"] ??= i.message;
+  }
+  return out;
+}
