@@ -6,6 +6,7 @@ import { AuthModule } from "./auth/auth.module.js";
 import { BranchesController } from "./branches/branches.controller.js";
 import { AuditController } from "./audit/audit.controller.js";
 import { HealthController } from "./health/health.controller.js";
+import { UsersModule } from "./users/users.module.js";
 
 @Global()
 @Module({})
@@ -29,7 +30,7 @@ export class AppModule {
   static forConfig(config: Config): DynamicModule {
     return {
       module: AppModule,
-      imports: [CoreModule.forConfig(config), TenancyModule, AuthModule],
+            imports: [CoreModule.forConfig(config), TenancyModule, AuthModule, UsersModule],
       controllers: [HealthController, BranchesController, AuditController],
     };
   }
