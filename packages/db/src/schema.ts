@@ -146,3 +146,27 @@ export const idempotencyKeys = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.key] })],
 );
+
+
+export const productCategories = pgTable("product_categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  name: text("name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const products = pgTable("products", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  name: text("name").notNull(),
+  sku: text("sku"),
+  barcode: text("barcode"),
+  categoryId: uuid("category_id"),
+  unit: text("unit").notNull().default("PCS"),
+  sellingPriceCents: bigint("selling_price_cents", { mode: "number" }).notNull(),
+  costPriceCents: bigint("cost_price_cents", { mode: "number" }),
+  taxCategory: text("tax_category").notNull().default("STANDARD"),
+  status: text("status").notNull().default("ACTIVE"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});

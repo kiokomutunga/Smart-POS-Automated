@@ -13,7 +13,8 @@
     "@kyapta/money": "workspace:*",
     "next": "^16.4.6",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.20"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
