@@ -32,7 +32,9 @@ export class AppModule {
   static forConfig(config: Config): DynamicModule {
     return {
       module: AppModule,
-            imports: [CoreModule.forConfig(config), TenancyModule, AuthModule, UsersModule,  SettingsModule],
+            imports: [CoreModule.forConfig(config), TenancyModule, AuthModule, UsersModule,  SettingsModule,ProductsModule
+
+             ],
       controllers: [HealthController, BranchesController, AuditController],
     };
   }

@@ -95,3 +95,37 @@ export interface BusinessSettings {
   receiptFooter: string | null;
   cashRoundingCents: 0 | 100 | 500 | 1000;
 }
+
+
+export type Unit = "PCS" | "KG" | "G" | "L" | "ML" | "M" | "PACK" | "BOX" | "DOZEN";
+export type ProductTaxCategory = "STANDARD" | "ZERO_RATED" | "EXEMPT";
+
+export interface Product {
+  id: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  unit: Unit;
+  sellingPriceCents: number;
+  /** only sent to people with finance.view_cost */
+  costPriceCents?: number | null;
+  taxCategory: ProductTaxCategory;
+  status: "ACTIVE" | "ARCHIVED";
+  category: { id: string; name: string } | null;
+  updatedAt: string;
+}
+
+export interface ProductCategory {
+  id: string;
+  name: string;
+  productCount: number;
+}
+
+export interface ImportResult {
+  dryRun: boolean;
+  committed: boolean;
+  created: number;
+  updated: number;
+  unchanged: number;
+  errors: { row: number; message: string }[];
+}
