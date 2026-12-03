@@ -79,3 +79,19 @@ export function fieldErrors(err: unknown): Record<string, string> {
   }
   return out;
 }
+
+
+export interface BusinessSettings {
+  name: string;
+  slug: string;
+  status: string;
+  currency: string;
+  kraPin: string | null;
+  vatRegistered: boolean;
+  pricesIncludeTax: boolean;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  receiptFooter: string | null;
+  cashRoundingCents: 0 | 100 | 500 | 1000;
+}
