@@ -21,12 +21,6 @@ export interface BusinessSettings {
 
 export type SettingsChange = Partial<Omit<BusinessSettings, "slug" | "status" | "currency">>;
 
-/**
- * Business settings (Feature 2). One row per business: the tenants row itself,
- * which Row-Level Security already limits to the caller's own business. The
- * database only lets the app update the settings columns, never slug, status
- * or currency, so a bug here cannot change a subscription.
- */
 @Injectable()
 export class SettingsService {
   constructor(
