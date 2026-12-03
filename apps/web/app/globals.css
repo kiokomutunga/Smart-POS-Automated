@@ -57,7 +57,7 @@ tr:nth-child(even) td { background: #f8fafd; }
 code { font-size: 13px; background: #f1f4f9; padding: 1px 5px; border-radius: 4px; }
 
 
-/* ---------- back-office shell (sidebar + top bar) ---------- */
+/*  back-office shell (sidebar + top bar)  */
 .shell { display: grid; grid-template-columns: 232px 1fr; min-height: calc(100vh - 6px); }
 .sidebar { background: var(--white); border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 18px; }
 .sidebar-logo { width: 170px; margin: 0 6px; }
@@ -83,14 +83,14 @@ code { font-size: 13px; background: #f1f4f9; padding: 1px 5px; border-radius: 4p
   .topbar, .page { padding-left: 16px; padding-right: 16px; }
 }
 
-/* ---------- layout helpers ---------- */
+/*  layout helpers */
 .row.wrap { flex-wrap: wrap; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .small { font-size: 13px; }
 .dimmed td { opacity: .55; }
 
-/* ---------- form bits ---------- */
+/* form bits*/
 select {
   font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--white); color: var(--ink);
@@ -102,7 +102,22 @@ label.check input { width: 16px; height: 16px; }
 button.small { padding: 6px 12px; font-size: 13px; }
 button.danger { background: var(--danger); border-color: var(--danger); }
 
-/* ---------- status pills ---------- */
+/* status pills */
 .pill.good { background: var(--good-soft); color: var(--good); }
 .pill.bad { background: var(--danger-soft); color: var(--danger); }
 .pill.warn { background: #fff1dc; color: #8a4b00; }
+
+
+/*settings page + receipt preview */
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.settings-layout aside { position: sticky; top: 16px; }
+@media (max-width: 1000px) { .settings-layout { grid-template-columns: 1fr; } .settings-layout aside { position: static; } }
+.receipt {
+  background: var(--white); border: 1px solid var(--line); border-radius: 6px; padding: 18px 16px;
+  font-family: "DejaVu Sans Mono", Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.55;
+  box-shadow: 0 1px 0 var(--line);
+}
+.receipt-center { text-align: center; }
+.receipt-row { display: flex; justify-content: space-between; gap: 10px; }
+.receipt-rule { border-top: 1px dashed var(--muted); margin: 8px 0; }
+.receipt-total { font-weight: 700; font-size: 13.5px; }
