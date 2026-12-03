@@ -8,6 +8,7 @@ import { AuditController } from "./audit/audit.controller.js";
 import { HealthController } from "./health/health.controller.js";
 import { UsersModule } from "./users/users.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
+import { ProductsModule } from "./products/products.module.js";
 
 @Global()
 @Module({})
