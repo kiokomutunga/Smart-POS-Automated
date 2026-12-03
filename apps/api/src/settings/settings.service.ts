@@ -21,7 +21,6 @@ export interface BusinessSettings {
 
 export type SettingsChange = Partial<Omit<BusinessSettings, "slug" | "status" | "currency">>;
 
-
 @Injectable()
 export class SettingsService {
   constructor(

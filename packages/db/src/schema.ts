@@ -27,7 +27,7 @@ export const tenants = pgTable("tenants", {
   vatRegistered: boolean("vat_registered").notNull().default(false),
   currency: char("currency", { length: 3 }).notNull().default("KES"),
   pricesIncludeTax: boolean("prices_include_tax").notNull().default(true),
-    status: text("status").notNull().default("TRIAL"),
+  status: text("status").notNull().default("TRIAL"),
   createdAt: ts("created_at").notNull().defaultNow(),
   phone: text("phone"),
   email: text("email"),
