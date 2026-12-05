@@ -11,7 +11,7 @@ export const DEMO = {
 /** Sample shelf for the demo shop: name, category, price and cost in KES, VAT category, unit, barcode. */
 const DEMO_PRODUCTS: ReadonlyArray<[string, string, number, number, string, string, string | null]> = [
   ["Sugar 2kg", "Groceries", 230, 205, "STANDARD", "PCS", "6161100110017"],
-  ["Maize flour 2kg", "Groceries", 150.75, 132, "EXEMPT", "PCS", "6161100220013"],
+  ["Maize flour 2kg", "GroceriesPr", 150.75, 132, "EXEMPT", "PCS", "6161100220013"],
   ["Rice pishori 1kg", "Groceries", 210, 180, "STANDARD", "PCS", "6161100330019"],
   ["Cooking oil 1L", "Groceries", 345, 300, "STANDARD", "PCS", "6161100440015"],
   ["Bread 400g", "Bakery", 65, 55, "ZERO_RATED", "PCS", "6161100550011"],
@@ -44,6 +44,10 @@ export async function seed(adminUrl: string, log: (msg: string) => void = consol
       log(`created demo business "${DEMO.businessCode}"`);
     }
     await seedProducts(client, log);
+
+        await seedProducts(client, log);
+    await seedStock(client, log);
+    
   } finally {
     await client.end();
   }
@@ -74,6 +78,67 @@ async function seedProducts(client: pg.Client, log: (msg: string) => void): Prom
     }
     await client.query("commit");
     log(`added ${DEMO_PRODUCTS.length} demo products`);
+  } catch (err) {
+    await client.query("rollback");
+    throw err;
+  }
+}
+
+
+/**
+ * A first delivery for the demo shop's HQ, so the Stock page has something to show:
+ * most items well stocked, a few running low and one out of stock.
+ */
+async function seedStock(client: pg.Client, log: (msg: string) => void): Promise<void> {
+  const t = await client.query<{ id: string }>("select id from tenants where slug = $1", [DEMO.businessCode]);
+  const tenantId = t.rows[0]!.id;
+  const has = await client.query("select 1 from stock_movements where tenant_id = $1 limit 1", [tenantId]);
+  if (has.rowCount) {
+    log("demo stock already exists, nothing to do");
+    return;
+  }
+  const ids = await client.query<{ branch_id: string; user_id: string }>(
+    `select b.id as branch_id, u.id as user_id from branches b, users u
+      where b.tenant_id = $1 and u.tenant_id = $1 and b.code = 'HQ' and u.email = $2`,
+    [tenantId, DEMO.email],
+  );
+  const { branch_id: branchId, user_id: userId } = ids.rows[0]!;
+  // name -> [quantity received, reorder level]; Drinking water is left out, so it shows as out of stock
+  const plan: Record<string, [number, number]> = {
+    "Sugar 2kg": [40, 10], "Maize flour 2kg": [60, 15], "Rice pishori 1kg": [8, 10], "Cooking oil 1L": [24, 6],
+    "Bread 400g": [3, 10], "Fresh milk 500ml": [30, 12], "Eggs tray (30)": [6, 2], "Tomatoes": [12.5, 5],
+    "Bar soap 800g": [20, 5], "Toilet paper 10-pack": [15, 4], "Soda 500ml": [48, 24],
+  };
+  await client.query("begin");
+  try {
+    // next_document_number reads the tenant from app.tenant_id, as it does for the API
+    await client.query("select set_config('app.tenant_id', $1, true)", [tenantId]);
+    const n = await client.query<{ n: string }>("select next_document_number('HQ', 'GRN') as n");
+    const r = await client.query<{ id: string }>(
+      `insert into stock_receipts (tenant_id, branch_id, number, supplier_name, supplier_ref, received_by)
+         values ($1, $2, $3, 'Jumla Wholesalers', 'INV-88213', $4) returning id`,
+      [tenantId, branchId, n.rows[0]!.n, userId],
+    );
+    const receiptId = r.rows[0]!.id;
+    const products = await client.query<{ id: string; name: string; cost: string }>(
+      "select id, name, cost_price_cents as cost from products where tenant_id = $1", [tenantId]);
+    for (const p of products.rows) {
+      const entry = plan[p.name];
+      if (!entry) continue;
+      const qty = Math.round(entry[0] * 1000);
+      await client.query(
+        `insert into stock_receipt_lines (tenant_id, receipt_id, product_id, qty_milli, unit_cost_cents) values ($1, $2, $3, $4, $5)`,
+        [tenantId, receiptId, p.id, qty, p.cost]);
+      await client.query(
+        `insert into stock_levels (tenant_id, branch_id, product_id, qty_milli, reorder_level_milli) values ($1, $2, $3, $4, $5)`,
+        [tenantId, branchId, p.id, qty, entry[1] * 1000]);
+      await client.query(
+        `insert into stock_movements (tenant_id, branch_id, product_id, kind, qty_change_milli, balance_after_milli, receipt_id, user_id)
+           values ($1, $2, $3, 'RECEIVE', $4, $4, $5, $6)`,
+        [tenantId, branchId, p.id, qty, receiptId, userId]);
+    }
+    await client.query("commit");
+    log(`added demo stock (${n.rows[0]!.n})`);
   } catch (err) {
     await client.query("rollback");
     throw err;
