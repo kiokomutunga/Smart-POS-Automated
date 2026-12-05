@@ -170,3 +170,53 @@ export const products = pgTable("products", {
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
+
+
+export const stockReceipts = pgTable("stock_receipts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  branchId: uuid("branch_id").notNull(),
+  number: text("number").notNull(),
+  supplierName: text("supplier_name"),
+  supplierRef: text("supplier_ref"),
+  note: text("note"),
+  receivedBy: uuid("received_by").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const stockReceiptLines = pgTable("stock_receipt_lines", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  receiptId: uuid("receipt_id").notNull(),
+  productId: uuid("product_id").notNull(),
+  qtyMilli: bigint("qty_milli", { mode: "number" }).notNull(),
+  unitCostCents: bigint("unit_cost_cents", { mode: "number" }),
+});
+
+export const stockLevels = pgTable(
+  "stock_levels",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    productId: uuid("product_id").notNull(),
+    qtyMilli: bigint("qty_milli", { mode: "number" }).notNull().default(0),
+    reorderLevelMilli: bigint("reorder_level_milli", { mode: "number" }).notNull().default(0),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.branchId, t.productId] })],
+);
+
+export const stockMovements = pgTable("stock_movements", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: uuid("tenant_id").notNull(),
+  branchId: uuid("branch_id").notNull(),
+  productId: uuid("product_id").notNull(),
+  kind: text("kind").notNull(),
+  qtyChangeMilli: bigint("qty_change_milli", { mode: "number" }).notNull(),
+  balanceAfterMilli: bigint("balance_after_milli", { mode: "number" }).notNull(),
+  reason: text("reason"),
+  note: text("note"),
+  receiptId: uuid("receipt_id"),
+  userId: uuid("user_id").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
